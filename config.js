@@ -6,7 +6,7 @@ const config = {
         type: 'microservices', // Default to microservices
         endpoints: {
             monolith: 'http://localhost:8080/api',
-            microservices: 'http://localhost:8080/api' // API Gateway
+            microservices: 'http://localhost:30080/api' // API Gateway
         }
     },
     
