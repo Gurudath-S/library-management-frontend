@@ -326,21 +326,36 @@ async function loadBasicDashboard() {
             const books = await booksResponse.json();
             const transactions = await transactionsResponse.json();
             
-            // Create basic dashboard data
+            // Create basic dashboard data in the new format
             const basicData = {
-                bookAnalytics: {
-                    totalBooks: books.length,
-                    availableBooks: books.filter(book => book.availableCopies > 0).length,
-                    booksByCategory: [],
-                    mostBorrowedBooks: []
-                },
-                userAnalytics: {
-                    activeBorrowers: 0
-                },
-                transactionAnalytics: {
-                    overdueTransactions: transactions.filter(t => t.status === 'OVERDUE').length,
-                    recentTransactions: transactions.slice(0, 5),
-                    transactionTrends: []
+                dashboard: {
+                    bookAnalytics: {
+                        totalBooks: books.length,
+                        availableBooks: books.filter(book => book.availableCopies > 0).length,
+                        booksByCategory: {},
+                        mostBorrowedBooks: []
+                    },
+                    userAnalytics: {
+                        activeUsers: 0,
+                        totalUsers: 0
+                    },
+                    transactionAnalytics: {
+                        overdueTransactions: transactions.filter(t => t.status === 'OVERDUE').length,
+                        totalTransactions: transactions.length,
+                        recentActivity: []
+                    },
+                    inventoryAnalytics: {
+                        totalCopies: books.reduce((sum, book) => sum + (book.totalCopies || 0), 0),
+                        utilizationRate: 0,
+                        lowStockBooks: [],
+                        highDemandBooks: []
+                    },
+                    systemHealth: {
+                        status: 'UP',
+                        responseTime: 150,
+                        uptime: 0,
+                        moduleStatus: {}
+                    }
                 }
             };
             
@@ -349,9 +364,13 @@ async function loadBasicDashboard() {
         } else {
             // Even more basic fallback
             displayDashboard({
-                bookAnalytics: { totalBooks: 0, availableBooks: 0, booksByCategory: [], mostBorrowedBooks: [] },
-                userAnalytics: { activeBorrowers: 0 },
-                transactionAnalytics: { overdueTransactions: 0, recentTransactions: [], transactionTrends: [] }
+                dashboard: {
+                    bookAnalytics: { totalBooks: 0, availableBooks: 0, booksByCategory: {}, mostBorrowedBooks: [] },
+                    userAnalytics: { activeUsers: 0, totalUsers: 0 },
+                    transactionAnalytics: { overdueTransactions: 0, totalTransactions: 0, recentActivity: [] },
+                    inventoryAnalytics: { totalCopies: 0, utilizationRate: 0, lowStockBooks: [], highDemandBooks: [] },
+                    systemHealth: { status: 'DOWN', responseTime: 0, uptime: 0, moduleStatus: {} }
+                }
             });
             showAlert('Basic dashboard loaded', 'info');
         }
@@ -359,9 +378,13 @@ async function loadBasicDashboard() {
         console.error('Basic dashboard error:', error);
         // Ultra basic fallback
         displayDashboard({
-            bookAnalytics: { totalBooks: 0, availableBooks: 0, booksByCategory: [], mostBorrowedBooks: [] },
-            userAnalytics: { activeBorrowers: 0 },
-            transactionAnalytics: { overdueTransactions: 0, recentTransactions: [], transactionTrends: [] }
+            dashboard: {
+                bookAnalytics: { totalBooks: 0, availableBooks: 0, booksByCategory: {}, mostBorrowedBooks: [] },
+                userAnalytics: { activeUsers: 0, totalUsers: 0 },
+                transactionAnalytics: { overdueTransactions: 0, totalTransactions: 0, recentActivity: [] },
+                inventoryAnalytics: { totalCopies: 0, utilizationRate: 0, lowStockBooks: [], highDemandBooks: [] },
+                systemHealth: { status: 'DOWN', responseTime: 0, uptime: 0, moduleStatus: {} }
+            }
         });
         showAlert('Dashboard initialized', 'info');
     }
@@ -370,39 +393,62 @@ async function loadBasicDashboard() {
 function displayDashboard(data) {
     console.log('Displaying dashboard with data:', data);
     
-    // Update stats cards with correct property mapping
+    // Update stats cards with the new API response format
+    const dashboard = data?.dashboard || {};
+    
+    // Row 1 stats
     const totalBooksEl = document.getElementById('totalBooksCount');
     const availableBooksEl = document.getElementById('availableBooksCount');
     const activeBorrowersEl = document.getElementById('activeBorrowersCount');
     const overdueEl = document.getElementById('overdueCount');
     
-    // Map the backend data structure to frontend elements
-    if (totalBooksEl) totalBooksEl.textContent = data?.dashboard?.bookAnalytics?.totalBooks || data?.bookAnalytics?.totalBooks || 0;
-    if (availableBooksEl) availableBooksEl.textContent = data?.dashboard?.bookAnalytics?.availableBooks || data?.bookAnalytics?.availableBooks || 0;
-    if (activeBorrowersEl) activeBorrowersEl.textContent = data?.dashboard?.userAnalytics?.activeUsers || data?.userAnalytics?.activeBorrowers || 0;
-    if (overdueEl) overdueEl.textContent = data?.dashboard?.transactionAnalytics?.overdueTransactions || data?.transactionAnalytics?.overdueTransactions || 0;
+    // Row 2 stats
+    const totalUsersEl = document.getElementById('totalUsersCount');
+    const totalTransactionsEl = document.getElementById('totalTransactionsCount');
+    const totalCopiesEl = document.getElementById('totalCopiesCount');
+    const utilizationRateEl = document.getElementById('utilizationRate');
     
-    // Prepare chart data from backend response
-    const categoryData = prepareChartData(data?.dashboard?.bookAnalytics?.booksByCategory || data?.bookAnalytics?.booksByCategory);
-    const trendData = prepareTrendData(data?.dashboard?.transactionAnalytics?.recentActivity || data?.transactionAnalytics?.transactionTrends);
+    // Map the new backend data structure to frontend elements
+    if (totalBooksEl) totalBooksEl.textContent = dashboard?.bookAnalytics?.totalBooks || 0;
+    if (availableBooksEl) availableBooksEl.textContent = dashboard?.bookAnalytics?.availableBooks || 0;
+    if (activeBorrowersEl) activeBorrowersEl.textContent = dashboard?.userAnalytics?.activeUsers || 0;
+    if (overdueEl) overdueEl.textContent = dashboard?.transactionAnalytics?.overdueTransactions || 0;
+    
+    // Row 2 stats from new API
+    if (totalUsersEl) totalUsersEl.textContent = dashboard?.userAnalytics?.totalUsers || 0;
+    if (totalTransactionsEl) totalTransactionsEl.textContent = dashboard?.transactionAnalytics?.totalTransactions || 0;
+    if (totalCopiesEl) totalCopiesEl.textContent = dashboard?.inventoryAnalytics?.totalCopies || 0;
+    if (utilizationRateEl) {
+        const rate = dashboard?.inventoryAnalytics?.utilizationRate || 0;
+        utilizationRateEl.textContent = `${rate.toFixed(1)}%`;
+    }
+    
+    // Prepare chart data from new backend response format
+    const categoryData = prepareChartData(dashboard?.bookAnalytics?.booksByCategory);
+    const trendData = prepareTrendData(dashboard?.transactionAnalytics?.recentActivity);
     
     // Create charts with processed data
     createCategoryChart(categoryData);
     createTransactionChart(trendData);
     
-    // Display popular books
-    displayPopularBooks(data?.dashboard?.bookAnalytics?.mostBorrowedBooks || data?.bookAnalytics?.mostBorrowedBooks || []);
+    // Display popular books - use mostBorrowedBooks from new format
+    displayPopularBooks(dashboard?.bookAnalytics?.mostBorrowedBooks || []);
     
-    // Display recent activities (convert from backend format)
-    const recentActivities = convertToRecentActivities(data?.dashboard?.transactionAnalytics?.recentActivity || []);
+    // Display recent activities (convert from new backend format)
+    const recentActivities = convertToRecentActivities(dashboard?.transactionAnalytics?.recentActivity || []);
     displayRecentActivities(recentActivities);
+    
+    // Display additional analytics sections
+    displaySystemHealth(dashboard?.systemHealth || {});
+    displayLowStockBooks(dashboard?.inventoryAnalytics?.lowStockBooks || []);
+    displayHighDemandBooks(dashboard?.inventoryAnalytics?.highDemandBooks || []);
 }
 
 // Helper function to convert backend category data to chart format
 function prepareChartData(categoryData) {
     if (!categoryData) return [];
     
-    // If it's an object (backend format), convert to array
+    // Handle the new API format - booksByCategory is an object with category: count
     if (typeof categoryData === 'object' && !Array.isArray(categoryData)) {
         return Object.entries(categoryData).map(([category, count]) => ({
             category,
@@ -416,24 +462,25 @@ function prepareChartData(categoryData) {
 
 // Helper function to convert backend trend data to chart format
 function prepareTrendData(trendData) {
-    if (!trendData) return [];
+    if (!trendData || !Array.isArray(trendData)) return [];
     
+    // Handle the new API format - recentActivity array with date, borrowings, returns
     return trendData.map(item => ({
         date: item.date,
-        borrowed: item.borrowings || item.borrowed || 0,
-        returned: item.returns || item.returned || 0
+        borrowed: item.borrowings || 0,
+        returned: item.returns || 0
     }));
 }
 
 // Helper function to convert recent activity data
 function convertToRecentActivities(recentActivity) {
-    if (!recentActivity || recentActivity.length === 0) return [];
+    if (!recentActivity || !Array.isArray(recentActivity)) return [];
     
     // Convert the recent activity format to what the UI expects
     return recentActivity.slice(0, 5).map((activity, index) => ({
-        bookTitle: `Recent Activity ${index + 1}`,
+        bookTitle: `Activity for ${activity.date}`,
         action: `${activity.borrowings || 0} borrowed, ${activity.returns || 0} returned`,
-        userName: 'System',
+        userName: 'Library System',
         date: activity.date
     }));
 }
@@ -570,16 +617,21 @@ function displayPopularBooks(books) {
         return;
     }
     
-    container.innerHTML = books.map((book, index) => `
-        <div class="d-flex justify-content-between align-items-center mb-2 p-2 bg-light rounded">
-            <div>
-                <span class="badge bg-primary me-2">${index + 1}</span>
-                <strong>${escapeHtml(book.title)}</strong>
-                <small class="text-muted d-block">by ${escapeHtml(book.author)}</small>
+    // Create scrollable container with individual book items
+    const scrollableContent = books.map((book, index) => `
+        <div class="popular-book-item">
+            <div class="d-flex justify-content-between align-items-center w-100">
+                <div class="flex-grow-1">
+                    <span class="badge bg-primary me-2">${index + 1}</span>
+                    <strong>${escapeHtml(book.title)}</strong>
+                    <small class="text-muted d-block">by ${escapeHtml(book.author)}</small>
+                </div>
+                <span class="badge bg-success">${book.borrowCount || 0} borrows</span>
             </div>
-            <span class="badge bg-success">${book.borrowCount} borrows</span>
         </div>
     `).join('');
+    
+    container.innerHTML = `<div class="popular-books-scrollable">${scrollableContent}</div>`;
 }
 
 function displayRecentActivities(activities) {
@@ -605,6 +657,84 @@ function displayRecentActivities(activities) {
 function refreshDashboard() {
     loadDashboard();
     showAlert('Dashboard refreshed', 'success');
+}
+
+// New display functions for additional analytics widgets
+function displaySystemHealth(systemHealth) {
+    const container = document.getElementById('systemHealthContainer');
+    if (!container) return;
+    
+    const status = systemHealth?.status || 'UNKNOWN';
+    const responseTime = systemHealth?.responseTime || 0;
+    const uptime = systemHealth?.uptime || 0;
+    const moduleStatus = systemHealth?.moduleStatus || {};
+    
+    const statusColor = status === 'UP' ? 'success' : 'danger';
+    const uptimeDays = Math.floor(uptime / (24 * 60 * 60));
+    
+    container.innerHTML = `
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <span>Status:</span>
+            <span class="badge bg-${statusColor}">${status}</span>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <span>Response Time:</span>
+            <span>${responseTime}ms</span>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <span>Uptime:</span>
+            <span>${uptimeDays} days</span>
+        </div>
+        <div class="mt-2">
+            <small class="text-muted">Services:</small>
+            ${Object.entries(moduleStatus).map(([service, status]) => 
+                `<div class="d-flex justify-content-between">
+                    <small>${service}:</small>
+                    <small class="badge bg-${status === 'UP' ? 'success' : 'danger'}">${status}</small>
+                </div>`
+            ).join('')}
+        </div>
+    `;
+}
+
+function displayLowStockBooks(lowStockBooks) {
+    const container = document.getElementById('lowStockContainer');
+    if (!container) return;
+    
+    if (!lowStockBooks || lowStockBooks.length === 0) {
+        container.innerHTML = '<p class="text-muted">No low stock alerts</p>';
+        return;
+    }
+    
+    container.innerHTML = lowStockBooks.slice(0, 5).map((bookTitle, index) => `
+        <div class="d-flex justify-content-between align-items-center mb-2 p-2 bg-warning bg-opacity-25 rounded">
+            <div>
+                <span class="badge bg-warning me-2">${index + 1}</span>
+                <strong>${escapeHtml(bookTitle)}</strong>
+            </div>
+            <i class="fas fa-exclamation-triangle text-warning"></i>
+        </div>
+    `).join('');
+}
+
+function displayHighDemandBooks(highDemandBooks) {
+    const container = document.getElementById('highDemandContainer');
+    if (!container) return;
+    
+    if (!highDemandBooks || highDemandBooks.length === 0) {
+        container.innerHTML = '<p class="text-muted">No high demand books</p>';
+        return;
+    }
+    
+    container.innerHTML = highDemandBooks.slice(0, 5).map((bookTitle, index) => `
+        <div class="d-flex justify-content-between align-items-center mb-2 p-2 bg-info bg-opacity-25 rounded">
+            <div>
+                <span class="badge bg-info me-2">${index + 1}</span>
+                <strong>${escapeHtml(bookTitle)}</strong>
+            </div>
+            <i class="fas fa-fire text-danger"></i>
+        </div>
+    `).join('');
 }
 
 // Books Functions

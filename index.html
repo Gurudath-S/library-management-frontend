@@ -185,6 +185,51 @@
             box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
         }
         
+        /* Scrollable Popular Books Container */
+        .popular-books-scrollable {
+            max-height: 240px; /* Height for exactly 3 items (80px each) */
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-right: 5px;
+        }
+        
+        .popular-books-scrollable::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .popular-books-scrollable::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+        
+        .popular-books-scrollable::-webkit-scrollbar-thumb {
+            background: var(--primary-color);
+            border-radius: 3px;
+        }
+        
+        .popular-books-scrollable::-webkit-scrollbar-thumb:hover {
+            background: var(--secondary-color);
+        }
+        
+        .popular-book-item {
+            height: 76px; /* Fixed height for each item */
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            padding: 12px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            transition: background-color 0.2s ease;
+        }
+        
+        .popular-book-item:hover {
+            background-color: #e9ecef;
+        }
+        
+        .popular-book-item:last-child {
+            margin-bottom: 0;
+        }
+        
         .loading-spinner {
             display: inline-block;
             width: 20px;
@@ -377,7 +422,7 @@
                 <!-- Analytics Dashboard Tab -->
                 <div class="tab-pane fade show active" id="dashboard" role="tabpanel">
                     <div class="row mt-4">
-                        <!-- Quick Stats -->
+                        <!-- Quick Stats Row 1 -->
                         <div class="col-md-3">
                             <div class="stat-card">
                                 <div class="stat-value" id="totalBooksCount">-</div>
@@ -393,13 +438,41 @@
                         <div class="col-md-3">
                             <div class="stat-card" style="background: linear-gradient(135deg, #f39c12, #f1c40f);">
                                 <div class="stat-value" id="activeBorrowersCount">-</div>
-                                <div class="stat-label">Active Borrowers</div>
+                                <div class="stat-label">Active Users</div>
                             </div>
                         </div>
                         <div class="col-md-3">
                             <div class="stat-card" style="background: linear-gradient(135deg, #e74c3c, #ec7063);">
                                 <div class="stat-value" id="overdueCount">-</div>
                                 <div class="stat-label">Overdue Books</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Stats Row 2 -->
+                    <div class="row mt-3">
+                        <div class="col-md-3">
+                            <div class="stat-card" style="background: linear-gradient(135deg, #9b59b6, #8e44ad);">
+                                <div class="stat-value" id="totalUsersCount">-</div>
+                                <div class="stat-label">Total Users</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stat-card" style="background: linear-gradient(135deg, #34495e, #2c3e50);">
+                                <div class="stat-value" id="totalTransactionsCount">-</div>
+                                <div class="stat-label">Total Transactions</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stat-card" style="background: linear-gradient(135deg, #1abc9c, #16a085);">
+                                <div class="stat-value" id="totalCopiesCount">-</div>
+                                <div class="stat-label">Total Copies</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stat-card" style="background: linear-gradient(135deg, #e67e22, #d35400);">
+                                <div class="stat-value" id="utilizationRate">-</div>
+                                <div class="stat-label">Utilization Rate</div>
                             </div>
                         </div>
                     </div>
@@ -442,6 +515,43 @@
                                     <div class="text-center">
                                         <div class="loading-spinner"></div>
                                         <p>Loading recent activities...</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Additional Analytics Row -->
+                    <div class="row mt-3">
+                        <div class="col-md-4">
+                            <div class="dashboard-widget">
+                                <h5><i class="fas fa-server"></i> System Health</h5>
+                                <div id="systemHealthContainer">
+                                    <div class="text-center">
+                                        <div class="loading-spinner"></div>
+                                        <p>Loading system status...</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="dashboard-widget">
+                                <h5><i class="fas fa-exclamation-triangle"></i> Low Stock Books</h5>
+                                <div id="lowStockContainer">
+                                    <div class="text-center">
+                                        <div class="loading-spinner"></div>
+                                        <p>Loading inventory alerts...</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="dashboard-widget">
+                                <h5><i class="fas fa-fire"></i> High Demand Books</h5>
+                                <div id="highDemandContainer">
+                                    <div class="text-center">
+                                        <div class="loading-spinner"></div>
+                                        <p>Loading high demand books...</p>
                                     </div>
                                 </div>
                             </div>

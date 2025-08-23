@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Test</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+            transition: transform 0.3s ease;
+        }
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+        .dashboard-widget {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            height: 100%;
+        }
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+        
+        /* Scrollable Popular Books Container */
+        .popular-books-scrollable {
+            max-height: 240px; /* Height for exactly 3 items (80px each) */
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-right: 5px;
+        }
+        
+        .popular-books-scrollable::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .popular-books-scrollable::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+        
+        .popular-books-scrollable::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 3px;
+        }
+        
+        .popular-books-scrollable::-webkit-scrollbar-thumb:hover {
+            background: #764ba2;
+        }
+        
+        .popular-book-item {
+            height: 76px; /* Fixed height for each item */
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            padding: 12px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            transition: background-color 0.2s ease;
+        }
+        
+        .popular-book-item:hover {
+            background-color: #e9ecef;
+        }
+        
+        .popular-book-item:last-child {
+            margin-bottom: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid p-4">
+        <h2>Library Management Dashboard - Updated</h2>
+        
+        <!-- Row 1 Stats -->
+        <div class="row mt-4">
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="stat-value" id="totalBooksCount">-</div>
+                    <div class="stat-label">Total Books</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card" style="background: linear-gradient(135deg, #27ae60, #2ecc71);">
+                    <div class="stat-value" id="availableBooksCount">-</div>
+                    <div class="stat-label">Available Books</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card" style="background: linear-gradient(135deg, #f39c12, #f1c40f);">
+                    <div class="stat-value" id="activeBorrowersCount">-</div>
+                    <div class="stat-label">Active Users</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card" style="background: linear-gradient(135deg, #e74c3c, #ec7063);">
+                    <div class="stat-value" id="overdueCount">-</div>
+                    <div class="stat-label">Overdue Books</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Row 2 Stats -->
+        <div class="row mt-3">
+            <div class="col-md-3">
+                <div class="stat-card" style="background: linear-gradient(135deg, #9b59b6, #8e44ad);">
+                    <div class="stat-value" id="totalUsersCount">-</div>
+                    <div class="stat-label">Total Users</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card" style="background: linear-gradient(135deg, #34495e, #2c3e50);">
+                    <div class="stat-value" id="totalTransactionsCount">-</div>
+                    <div class="stat-label">Total Transactions</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card" style="background: linear-gradient(135deg, #1abc9c, #16a085);">
+                    <div class="stat-value" id="totalCopiesCount">-</div>
+                    <div class="stat-label">Total Copies</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card" style="background: linear-gradient(135deg, #e67e22, #d35400);">
+                    <div class="stat-value" id="utilizationRate">-</div>
+                    <div class="stat-label">Utilization Rate</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="row">
+            <div class="col-md-6">
+                <div class="dashboard-widget">
+                    <h5><i class="fas fa-chart-pie"></i> Books by Category</h5>
+                    <div class="chart-container">
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="dashboard-widget">
+                    <h5><i class="fas fa-chart-line"></i> Transaction Trends</h5>
+                    <div class="chart-container">
+                        <canvas id="transactionChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Additional Widgets -->
+        <div class="row">
+            <div class="col-md-6">
+                <div class="dashboard-widget">
+                    <h5><i class="fas fa-trophy"></i> Most Popular Books</h5>
+                    <div id="popularBooksContainer">Loading...</div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="dashboard-widget">
+                    <h5><i class="fas fa-clock"></i> Recent Activities</h5>
+                    <div id="recentActivitiesContainer">Loading...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- New Analytics Row -->
+        <div class="row mt-3">
+            <div class="col-md-4">
+                <div class="dashboard-widget">
+                    <h5><i class="fas fa-server"></i> System Health</h5>
+                    <div id="systemHealthContainer">Loading...</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="dashboard-widget">
+                    <h5><i class="fas fa-exclamation-triangle"></i> Low Stock Books</h5>
+                    <div id="lowStockContainer">Loading...</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="dashboard-widget">
+                    <h5><i class="fas fa-fire"></i> High Demand Books</h5>
+                    <div id="highDemandContainer">Loading...</div>
+                </div>
+            </div>
+        </div>
+
+        <button class="btn btn-primary mt-3" onclick="loadMockData()">Load Mock Data</button>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="config.js"></script>
+    <script>
+        // Mock data based on your API format
+        const mockApiResponse = {
+            "metadata": {
+                "dataFreshness": "REAL_TIME",
+                "executionTimeMs": 2550,
+                "generatedAt": "2025-08-23T19:45:36.7211342"
+            },
+            "dashboard": {
+                "userAnalytics": {
+                    "totalUsers": 48,
+                    "activeUsers": 46,
+                    "newUsersThisMonth": 48,
+                    "userGrowthRate": 100,
+                    "usersByRole": {
+                        "LIBRARIAN": 2,
+                        "ADMIN": 1,
+                        "USER": 45
+                    }
+                },
+                "bookAnalytics": {
+                    "totalBooks": 52,
+                    "availableBooks": 52,
+                    "totalCopies": 273,
+                    "borrowedBooks": 221,
+                    "booksByCategory": {
+                        "Economics": 1,
+                        "Adventure": 3,
+                        "Horror": 2,
+                        "Psychology": 1,
+                        "Programming": 5,
+                        "Science": 1,
+                        "Romance": 2,
+                        "History": 2,
+                        "Science Fiction": 4,
+                        "Young Adult": 5,
+                        "Cyberpunk": 1,
+                        "Thriller": 3,
+                        "Fantasy": 8,
+                        "Mystery": 1,
+                        "Children": 3,
+                        "Fiction": 10
+                    },
+                    "mostBorrowedBooks": [
+                        {
+                            "title": "Effective Java",
+                            "author": "Joshua Bloch",
+                            "category": "Programming",
+                            "borrowCount": 45
+                        },
+                        {
+                            "title": "Clean Code",
+                            "author": "Robert Martin",
+                            "category": "Programming",
+                            "borrowCount": 42
+                        },
+                        {
+                            "title": "The Hobbit",
+                            "author": "J.R.R. Tolkien",
+                            "category": "Fantasy",
+                            "borrowCount": 38
+                        },
+                        {
+                            "title": "Design Patterns",
+                            "author": "Gang of Four",
+                            "category": "Programming",
+                            "borrowCount": 35
+                        },
+                        {
+                            "title": "Harry Potter and the Sorcerer's Stone",
+                            "author": "J.K. Rowling",
+                            "category": "Fantasy",
+                            "borrowCount": 32
+                        },
+                        {
+                            "title": "To Kill a Mockingbird",
+                            "author": "Harper Lee",
+                            "category": "Fiction",
+                            "borrowCount": 29
+                        },
+                        {
+                            "title": "1984",
+                            "author": "George Orwell",
+                            "category": "Fiction",
+                            "borrowCount": 27
+                        },
+                        {
+                            "title": "The Great Gatsby",
+                            "author": "F. Scott Fitzgerald",
+                            "category": "Fiction",
+                            "borrowCount": 24
+                        },
+                        {
+                            "title": "JavaScript: The Good Parts",
+                            "author": "Douglas Crockford",
+                            "category": "Programming",
+                            "borrowCount": 22
+                        },
+                        {
+                            "title": "Lord of the Rings",
+                            "author": "J.R.R. Tolkien",
+                            "category": "Fantasy",
+                            "borrowCount": 20
+                        }
+                    ]
+                },
+                "transactionAnalytics": {
+                    "totalTransactions": 10,
+                    "activeTransactions": 5,
+                    "overdueTransactions": 3,
+                    "transactionsToday": 10,
+                    "recentActivity": [
+                        {
+                            "date": "2025-08-15",
+                            "borrowings": 5,
+                            "returns": 5
+                        },
+                        {
+                            "date": "2025-08-14",
+                            "borrowings": 3,
+                            "returns": 7
+                        },
+                        {
+                            "date": "2025-08-13",
+                            "borrowings": 8,
+                            "returns": 2
+                        }
+                    ]
+                },
+                "inventoryAnalytics": {
+                    "totalCopies": 273,
+                    "availableCopies": 52,
+                    "borrowedCopies": 5,
+                    "utilizationRate": 1.83,
+                    "lowStockBooks": [
+                        "Effective Java",
+                        "Clean Code",
+                        "The Hobbit"
+                    ],
+                    "highDemandBooks": [
+                        "Design Patterns",
+                        "Harry Potter Series",
+                        "Lord of the Rings"
+                    ]
+                },
+                "systemHealth": {
+                    "status": "UP",
+                    "responseTime": 150,
+                    "uptime": 1755978336,
+                    "moduleStatus": {
+                        "book-service": "UP",
+                        "transaction-service": "UP",
+                        "user-service": "UP"
+                    }
+                }
+            }
+        };
+
+        // Include your updated dashboard functions here...
+        let categoryChart, transactionChart;
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatDate(date) {
+            return new Date(date).toLocaleDateString();
+        }
+
+        function displayDashboard(data) {
+            console.log('Displaying dashboard with data:', data);
+            
+            const dashboard = data?.dashboard || {};
+            
+            // Row 1 stats
+            document.getElementById('totalBooksCount').textContent = dashboard?.bookAnalytics?.totalBooks || 0;
+            document.getElementById('availableBooksCount').textContent = dashboard?.bookAnalytics?.availableBooks || 0;
+            document.getElementById('activeBorrowersCount').textContent = dashboard?.userAnalytics?.activeUsers || 0;
+            document.getElementById('overdueCount').textContent = dashboard?.transactionAnalytics?.overdueTransactions || 0;
+            
+            // Row 2 stats
+            document.getElementById('totalUsersCount').textContent = dashboard?.userAnalytics?.totalUsers || 0;
+            document.getElementById('totalTransactionsCount').textContent = dashboard?.transactionAnalytics?.totalTransactions || 0;
+            document.getElementById('totalCopiesCount').textContent = dashboard?.inventoryAnalytics?.totalCopies || 0;
+            const rate = dashboard?.inventoryAnalytics?.utilizationRate || 0;
+            document.getElementById('utilizationRate').textContent = `${rate.toFixed(1)}%`;
+            
+            // Charts
+            const categoryData = prepareChartData(dashboard?.bookAnalytics?.booksByCategory);
+            const trendData = prepareTrendData(dashboard?.transactionAnalytics?.recentActivity);
+            
+            createCategoryChart(categoryData);
+            createTransactionChart(trendData);
+            
+            // Other sections
+            displayPopularBooks(dashboard?.bookAnalytics?.mostBorrowedBooks || []);
+            displayRecentActivities(convertToRecentActivities(dashboard?.transactionAnalytics?.recentActivity || []));
+            displaySystemHealth(dashboard?.systemHealth || {});
+            displayLowStockBooks(dashboard?.inventoryAnalytics?.lowStockBooks || []);
+            displayHighDemandBooks(dashboard?.inventoryAnalytics?.highDemandBooks || []);
+        }
+
+        function prepareChartData(categoryData) {
+            if (!categoryData) return [];
+            if (typeof categoryData === 'object' && !Array.isArray(categoryData)) {
+                return Object.entries(categoryData).map(([category, count]) => ({
+                    category, count
+                }));
+            }
+            return categoryData;
+        }
+
+        function prepareTrendData(trendData) {
+            if (!trendData || !Array.isArray(trendData)) return [];
+            return trendData.map(item => ({
+                date: item.date,
+                borrowed: item.borrowings || 0,
+                returned: item.returns || 0
+            }));
+        }
+
+        function convertToRecentActivities(recentActivity) {
+            if (!recentActivity || !Array.isArray(recentActivity)) return [];
+            return recentActivity.slice(0, 5).map((activity, index) => ({
+                bookTitle: `Activity for ${activity.date}`,
+                action: `${activity.borrowings || 0} borrowed, ${activity.returns || 0} returned`,
+                userName: 'Library System',
+                date: activity.date
+            }));
+        }
+
+        function createCategoryChart(categoryData) {
+            const chartEl = document.getElementById('categoryChart');
+            if (!chartEl || !categoryData || categoryData.length === 0) return;
+            
+            const ctx = chartEl.getContext('2d');
+            if (categoryChart) categoryChart.destroy();
+            
+            categoryChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: categoryData.map(item => item.category),
+                    datasets: [{
+                        data: categoryData.map(item => item.count),
+                        backgroundColor: [
+                            '#3498db', '#e74c3c', '#f39c12', '#27ae60', 
+                            '#9b59b6', '#34495e', '#1abc9c', '#e67e22'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+
+        function createTransactionChart(trendData) {
+            const chartEl = document.getElementById('transactionChart');
+            if (!chartEl || !trendData || trendData.length === 0) return;
+            
+            const ctx = chartEl.getContext('2d');
+            if (transactionChart) transactionChart.destroy();
+            
+            transactionChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: trendData.map(item => item.date),
+                    datasets: [{
+                        label: 'Books Borrowed',
+                        data: trendData.map(item => item.borrowed),
+                        borderColor: '#3498db',
+                        backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                        tension: 0.4
+                    }, {
+                        label: 'Books Returned',
+                        data: trendData.map(item => item.returned),
+                        borderColor: '#27ae60',
+                        backgroundColor: 'rgba(39, 174, 96, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'top' } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        }
+
+        function displayPopularBooks(books) {
+            const container = document.getElementById('popularBooksContainer');
+            if (!books || books.length === 0) {
+                container.innerHTML = '<p class="text-muted">No data available</p>';
+                return;
+            }
+            
+            // Create scrollable container with individual book items
+            const scrollableContent = books.map((book, index) => `
+                <div class="popular-book-item">
+                    <div class="d-flex justify-content-between align-items-center w-100">
+                        <div class="flex-grow-1">
+                            <span class="badge bg-primary me-2">${index + 1}</span>
+                            <strong>${escapeHtml(book.title)}</strong>
+                            <small class="text-muted d-block">by ${escapeHtml(book.author)}</small>
+                        </div>
+                        <span class="badge bg-success">${book.borrowCount || 0} borrows</span>
+                    </div>
+                </div>
+            `).join('');
+            
+            container.innerHTML = `<div class="popular-books-scrollable">${scrollableContent}</div>`;
+        }
+
+        function displayRecentActivities(activities) {
+            const container = document.getElementById('recentActivitiesContainer');
+            if (!activities || activities.length === 0) {
+                container.innerHTML = '<p class="text-muted">No recent activities</p>';
+                return;
+            }
+            
+            container.innerHTML = activities.map(activity => `
+                <div class="d-flex justify-content-between align-items-center mb-2 p-2 bg-light rounded">
+                    <div>
+                        <strong>${escapeHtml(activity.bookTitle || 'System Activity')}</strong>
+                        <small class="text-muted d-block">${activity.action || 'Activity'}</small>
+                    </div>
+                    <small class="text-muted">${formatDate(activity.date)}</small>
+                </div>
+            `).join('');
+        }
+
+        function displaySystemHealth(systemHealth) {
+            const container = document.getElementById('systemHealthContainer');
+            const status = systemHealth?.status || 'UNKNOWN';
+            const responseTime = systemHealth?.responseTime || 0;
+            const uptime = systemHealth?.uptime || 0;
+            const moduleStatus = systemHealth?.moduleStatus || {};
+            
+            const statusColor = status === 'UP' ? 'success' : 'danger';
+            const uptimeDays = Math.floor(uptime / (24 * 60 * 60));
+            
+            container.innerHTML = `
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span>Status:</span>
+                    <span class="badge bg-${statusColor}">${status}</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span>Response Time:</span>
+                    <span>${responseTime}ms</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span>Uptime:</span>
+                    <span>${uptimeDays} days</span>
+                </div>
+                <div class="mt-2">
+                    <small class="text-muted">Services:</small>
+                    ${Object.entries(moduleStatus).map(([service, status]) => 
+                        `<div class="d-flex justify-content-between">
+                            <small>${service}:</small>
+                            <small class="badge bg-${status === 'UP' ? 'success' : 'danger'}">${status}</small>
+                        </div>`
+                    ).join('')}
+                </div>
+            `;
+        }
+
+        function displayLowStockBooks(lowStockBooks) {
+            const container = document.getElementById('lowStockContainer');
+            if (!lowStockBooks || lowStockBooks.length === 0) {
+                container.innerHTML = '<p class="text-muted">No low stock alerts</p>';
+                return;
+            }
+            
+            container.innerHTML = lowStockBooks.slice(0, 5).map((bookTitle, index) => `
+                <div class="d-flex justify-content-between align-items-center mb-2 p-2 bg-warning bg-opacity-25 rounded">
+                    <div>
+                        <span class="badge bg-warning me-2">${index + 1}</span>
+                        <strong>${escapeHtml(bookTitle)}</strong>
+                    </div>
+                    <i class="fas fa-exclamation-triangle text-warning"></i>
+                </div>
+            `).join('');
+        }
+
+        function displayHighDemandBooks(highDemandBooks) {
+            const container = document.getElementById('highDemandContainer');
+            if (!highDemandBooks || highDemandBooks.length === 0) {
+                container.innerHTML = '<p class="text-muted">No high demand books</p>';
+                return;
+            }
+            
+            container.innerHTML = highDemandBooks.slice(0, 5).map((bookTitle, index) => `
+                <div class="d-flex justify-content-between align-items-center mb-2 p-2 bg-info bg-opacity-25 rounded">
+                    <div>
+                        <span class="badge bg-info me-2">${index + 1}</span>
+                        <strong>${escapeHtml(bookTitle)}</strong>
+                    </div>
+                    <i class="fas fa-fire text-danger"></i>
+                </div>
+            `).join('');
+        }
+
+        function loadMockData() {
+            displayDashboard(mockApiResponse);
+        }
+
+        // Load mock data on page load
+        window.onload = loadMockData;
+    </script>
+</body>
+</html>

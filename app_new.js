@@ -236,26 +236,98 @@ async function loadDashboard() {
 }
 
 function displayDashboard(data) {
-    // Update stats cards
+    console.log('Displaying dashboard with data:', data);
+    
+    // Update stats cards with the new API response format
+    const dashboard = data?.dashboard || {};
+    
+    // Row 1 stats
     const totalBooksEl = document.getElementById('totalBooksCount');
     const availableBooksEl = document.getElementById('availableBooksCount');
     const activeBorrowersEl = document.getElementById('activeBorrowersCount');
     const overdueEl = document.getElementById('overdueCount');
     
-    if (totalBooksEl) totalBooksEl.textContent = data.bookAnalytics?.totalBooks || 0;
-    if (availableBooksEl) availableBooksEl.textContent = data.bookAnalytics?.availableBooks || 0;
-    if (activeBorrowersEl) activeBorrowersEl.textContent = data.userAnalytics?.activeBorrowers || 0;
-    if (overdueEl) overdueEl.textContent = data.transactionAnalytics?.overdueTransactions || 0;
+    // Row 2 stats
+    const totalUsersEl = document.getElementById('totalUsersCount');
+    const totalTransactionsEl = document.getElementById('totalTransactionsCount');
+    const totalCopiesEl = document.getElementById('totalCopiesCount');
+    const utilizationRateEl = document.getElementById('utilizationRate');
+    
+    // Map the new backend data structure to frontend elements
+    if (totalBooksEl) totalBooksEl.textContent = dashboard?.bookAnalytics?.totalBooks || 0;
+    if (availableBooksEl) availableBooksEl.textContent = dashboard?.bookAnalytics?.availableBooks || 0;
+    if (activeBorrowersEl) activeBorrowersEl.textContent = dashboard?.userAnalytics?.activeUsers || 0;
+    if (overdueEl) overdueEl.textContent = dashboard?.transactionAnalytics?.overdueTransactions || 0;
+    
+    // Row 2 stats from new API
+    if (totalUsersEl) totalUsersEl.textContent = dashboard?.userAnalytics?.totalUsers || 0;
+    if (totalTransactionsEl) totalTransactionsEl.textContent = dashboard?.transactionAnalytics?.totalTransactions || 0;
+    if (totalCopiesEl) totalCopiesEl.textContent = dashboard?.inventoryAnalytics?.totalCopies || 0;
+    if (utilizationRateEl) {
+        const rate = dashboard?.inventoryAnalytics?.utilizationRate || 0;
+        utilizationRateEl.textContent = `${rate.toFixed(1)}%`;
+    }
+    
+    // Prepare and create charts with new API format
+    const categoryData = prepareChartData(dashboard?.bookAnalytics?.booksByCategory);
+    const trendData = prepareTrendData(dashboard?.transactionAnalytics?.recentActivity);
     
     // Create charts
-    createCategoryChart(data.bookAnalytics?.booksByCategory || []);
-    createTransactionChart(data.transactionAnalytics?.transactionTrends || []);
+    createCategoryChart(categoryData);
+    createTransactionChart(trendData);
     
-    // Display popular books
-    displayPopularBooks(data.bookAnalytics?.mostBorrowedBooks || []);
+    // Display popular books - use mostBorrowedBooks from new format
+    displayPopularBooks(dashboard?.bookAnalytics?.mostBorrowedBooks || []);
     
-    // Display recent activities
-    displayRecentActivities(data.transactionAnalytics?.recentTransactions || []);
+    // Display recent activities (convert from new backend format)
+    const recentActivities = convertToRecentActivities(dashboard?.transactionAnalytics?.recentActivity || []);
+    displayRecentActivities(recentActivities);
+    
+    // Display additional analytics sections
+    displaySystemHealth(dashboard?.systemHealth || {});
+    displayLowStockBooks(dashboard?.inventoryAnalytics?.lowStockBooks || []);
+    displayHighDemandBooks(dashboard?.inventoryAnalytics?.highDemandBooks || []);
+}
+
+// Helper function to convert backend category data to chart format
+function prepareChartData(categoryData) {
+    if (!categoryData) return [];
+    
+    // Handle the new API format - booksByCategory is an object with category: count
+    if (typeof categoryData === 'object' && !Array.isArray(categoryData)) {
+        return Object.entries(categoryData).map(([category, count]) => ({
+            category,
+            count
+        }));
+    }
+    
+    // If it's already an array, return as is
+    return categoryData;
+}
+
+// Helper function to convert backend trend data to chart format
+function prepareTrendData(trendData) {
+    if (!trendData || !Array.isArray(trendData)) return [];
+    
+    // Handle the new API format - recentActivity array with date, borrowings, returns
+    return trendData.map(item => ({
+        date: item.date,
+        borrowed: item.borrowings || 0,
+        returned: item.returns || 0
+    }));
+}
+
+// Helper function to convert recent activity data
+function convertToRecentActivities(recentActivity) {
+    if (!recentActivity || !Array.isArray(recentActivity)) return [];
+    
+    // Convert the recent activity format to what the UI expects
+    return recentActivity.slice(0, 5).map((activity, index) => ({
+        bookTitle: `Activity for ${activity.date}`,
+        action: `${activity.borrowings || 0} borrowed, ${activity.returns || 0} returned`,
+        userName: 'Library System',
+        date: activity.date
+    }));
 }
 
 function createCategoryChart(categoryData) {
@@ -346,16 +418,21 @@ function displayPopularBooks(books) {
         return;
     }
     
-    container.innerHTML = books.map((book, index) => `
-        <div class="d-flex justify-content-between align-items-center mb-2 p-2 bg-light rounded">
-            <div>
-                <span class="badge bg-primary me-2">${index + 1}</span>
-                <strong>${escapeHtml(book.title)}</strong>
-                <small class="text-muted d-block">by ${escapeHtml(book.author)}</small>
+    // Create scrollable container with individual book items
+    const scrollableContent = books.map((book, index) => `
+        <div class="popular-book-item">
+            <div class="d-flex justify-content-between align-items-center w-100">
+                <div class="flex-grow-1">
+                    <span class="badge bg-primary me-2">${index + 1}</span>
+                    <strong>${escapeHtml(book.title)}</strong>
+                    <small class="text-muted d-block">by ${escapeHtml(book.author)}</small>
+                </div>
+                <span class="badge bg-success">${book.borrowCount || 0} borrows</span>
             </div>
-            <span class="badge bg-success">${book.borrowCount} borrows</span>
         </div>
     `).join('');
+    
+    container.innerHTML = `<div class="popular-books-scrollable">${scrollableContent}</div>`;
 }
 
 function displayRecentActivities(activities) {
@@ -381,6 +458,84 @@ function displayRecentActivities(activities) {
 function refreshDashboard() {
     loadDashboard();
     showAlert('Dashboard refreshed', 'success');
+}
+
+// New display functions for additional analytics widgets
+function displaySystemHealth(systemHealth) {
+    const container = document.getElementById('systemHealthContainer');
+    if (!container) return;
+    
+    const status = systemHealth?.status || 'UNKNOWN';
+    const responseTime = systemHealth?.responseTime || 0;
+    const uptime = systemHealth?.uptime || 0;
+    const moduleStatus = systemHealth?.moduleStatus || {};
+    
+    const statusColor = status === 'UP' ? 'success' : 'danger';
+    const uptimeDays = Math.floor(uptime / (24 * 60 * 60));
+    
+    container.innerHTML = `
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <span>Status:</span>
+            <span class="badge bg-${statusColor}">${status}</span>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <span>Response Time:</span>
+            <span>${responseTime}ms</span>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <span>Uptime:</span>
+            <span>${uptimeDays} days</span>
+        </div>
+        <div class="mt-2">
+            <small class="text-muted">Services:</small>
+            ${Object.entries(moduleStatus).map(([service, status]) => 
+                `<div class="d-flex justify-content-between">
+                    <small>${service}:</small>
+                    <small class="badge bg-${status === 'UP' ? 'success' : 'danger'}">${status}</small>
+                </div>`
+            ).join('')}
+        </div>
+    `;
+}
+
+function displayLowStockBooks(lowStockBooks) {
+    const container = document.getElementById('lowStockContainer');
+    if (!container) return;
+    
+    if (!lowStockBooks || lowStockBooks.length === 0) {
+        container.innerHTML = '<p class="text-muted">No low stock alerts</p>';
+        return;
+    }
+    
+    container.innerHTML = lowStockBooks.slice(0, 5).map((bookTitle, index) => `
+        <div class="d-flex justify-content-between align-items-center mb-2 p-2 bg-warning bg-opacity-25 rounded">
+            <div>
+                <span class="badge bg-warning me-2">${index + 1}</span>
+                <strong>${escapeHtml(bookTitle)}</strong>
+            </div>
+            <i class="fas fa-exclamation-triangle text-warning"></i>
+        </div>
+    `).join('');
+}
+
+function displayHighDemandBooks(highDemandBooks) {
+    const container = document.getElementById('highDemandContainer');
+    if (!container) return;
+    
+    if (!highDemandBooks || highDemandBooks.length === 0) {
+        container.innerHTML = '<p class="text-muted">No high demand books</p>';
+        return;
+    }
+    
+    container.innerHTML = highDemandBooks.slice(0, 5).map((bookTitle, index) => `
+        <div class="d-flex justify-content-between align-items-center mb-2 p-2 bg-info bg-opacity-25 rounded">
+            <div>
+                <span class="badge bg-info me-2">${index + 1}</span>
+                <strong>${escapeHtml(bookTitle)}</strong>
+            </div>
+            <i class="fas fa-fire text-danger"></i>
+        </div>
+    `).join('');
 }
 
 // Books Functions
